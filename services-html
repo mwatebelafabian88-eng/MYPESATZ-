@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MYPESATZ - Huduma</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+  body{font-family:Arial;background:#f5f0ff;margin:0;padding:15px}
+  .header{background:#6a1b9a;color:white;padding:20px;border-radius:15px;text-align:center}
+  .header h1{margin:0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+  .card{background:white;padding:18px;border-radius:15px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer}
+  .card span{font-size:32px}
+  .card b{display:block;margin-top:5px}
+  .box{background:white;padding:18px;border-radius:15px;margin-top:15px;display:none}
+  input,select{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:16px;box-sizing:border-box}
+  button{width:100%;padding:14px;background:#6a1b9a;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+  .back{color:#6a1b9a;text-align:center;margin-top:15px;cursor:pointer}
+  #history{background:white;padding:15px;border-radius:15px;margin-top:15px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>MYPESATZ</h1>
+  <p id="userInfo">Karibu Mkuu 👋</p>
+  <p id="balance">Salio: -- Pi</p>
+</div>
+
+<div class="grid">
+  <div class="card" onclick="showBox('vifurushi')"><span>📦</span><b>Nunua Vifurushi</b><small>Vodacom, Airtel, Tigo, Halotel</small></div>
+  <div class="card" onclick="showBox('luku')"><span>💡</span><b>Lipa LUKU</b><small>TANESCO Token</small></div>
+  <div class="card" onclick="showBox('maji')"><span>💧</span><b>Lipa Maji</b><small>DAWASA</small></div>
+  <div class="card" onclick="showBox('tuma')"><span>💸</span><b>Tuma Pi</b><small>Kwa Rafiki</small></div>
+</div>
+
+<!-- VIFURUSHI -->
+<div id="vifurushi" class="box">
+  <h3>📦 Nunua Vifurushi</h3>
+  <select id="mtandao">
+    <option>Vodacom</option><option>Airtel</option><option>Tigo</option><option>Halotel</option>
+  </select>
+  <input id="nambaSimu" placeholder="Namba ya simu 07XX..." type="tel">
+  <select id="kifurushi">
+    <option value="0.001">500MB - 0.001 Pi (Jaribio)</option>
+    <option value="0.003">1GB - 0.003 Pi</option>
+    <option value="0.005">2.5GB - 0.005 Pi</option>
+    <option value="0.01">5GB - 0.01 Pi</option>
+  </select>
+  <button onclick="lipaPi('Vifurushi')">Lipa kwa Pi</button>
+</div>
+
+<!-- LUKU -->
+<div id="luku" class="box">
+  <h3>💡 Lipa LUKU</h3>
+  <input id="mita" placeholder="Namba ya Mita / LUKU" type="tel">
+  <input id="kiasiLuku" placeholder="Kiasi kwa Pi - mfano 0.01" type="number" step="0.001">
+  <button onclick="lipaPi('LUKU')">Lipa LUKU kwa Pi</button>
+  <p><small>Ukishalipa, token itatumwa na wakala wa MYPESATZ.</small></p>
+</div>
+
+<!-- MAJI -->
+<div id="maji" class="box">
+  <h3>💧 Lipa Maji</h3>
+  <input placeholder="Namba ya Mteja DAWASA" type="tel">
+  <input placeholder="Kiasi kwa Pi - mfano 0.005" type="number" step="0.001">
+  <button onclick="lipaPi('Maji')">Lipa Maji kwa Pi</button>
+</div>
+
+<!-- TUMA PI -->
+<div id="tuma" class="box">
+  <h3>💸 Tuma Pi kwa Rafiki</h3>
+  <input id="mpokeaji" placeholder="Username ya Pi ya mpokeaji - @jina">
+  <input id="kiasiTuma" placeholder="Kiasi cha Pi - mfano 0.01" type="number" step="0.001">
+  <button onclick="lipaPi('Tuma Pi')">Tuma Sasa</button>
+</div>
+
+<div id="history">
+  <b>📋 Historia ya Miamala</b>
+  <p id="historyList">Hakuna muamala bado.</p>
+</div>
+
+<div class="back" onclick="hideAll()">⬅ Funga</div>
+
+<script>
+  // Anzisha Pi SDK
+  Pi.init({ version: "2.0", sandbox: true }); // sandbox:true = Testnet, badilisha kuwa false ukiwa Mainnet
+
+  let currentUser = null;
+  let myHistory = [];
+
+  // Ingia kwa Pi
+  async function login() {
+    try {
+      const auth = await Pi.authenticate(['payments', 'username'], onIncomplete);
+      currentUser = auth.user;
+      document.getElementById('userInfo').innerText = "Karibu " + currentUser.username + " 👋";
+    } catch(e) { console.log("Hujafanya login", e); }
+  }
+  function onIncomplete(payment){ console.log("Malipo hayajakamilika:", payment); }
+  login();
+
+  function showBox(id){
+    hideAll();
+    document.getElementById(id).style.display = "block";
+    window.scrollTo(0, document.getElementById(id).offsetTop);
+  }
+  function hideAll(){
+    document.querySelectorAll('.box').forEach(b=>b.style.display="none");
+  }
+
+  // Kazi ya Kulipa - inatumika kwa huduma zote
+  async function lipaPi(huduma){
+    let amount = 0.001;
+    let memo = "MYPESATZ - " + huduma;
+
+    if(huduma === 'Vifurushi'){
+      amount = parseFloat(document.getElementById('kifurushi').value);
+      memo = "MYPESATZ Vifurushi " + document.getElementById('mtandao').value + " kwa " + document.getElementById('nambaSimu').value;
+    }
+    if(huduma === 'LUKU'){
+      amount = parseFloat(document.getElementById('kiasiLuku').value || 0.001);
+      memo = "MYPESATZ LUKU Mita " + document.getElementById('mita').value;
+    }
+    if(huduma === 'Tuma Pi'){
+      amount = parseFloat(document.getElementById('kiasiTuma').value || 0.001);
+      memo = "MYPESATZ Tuma kwa " + document.getElementById('mpokeaji').value;
+    }
+
+    if(!amount || amount <= 0){ alert("Weka kiasi sahihi"); return; }
+
+    try {
+      const payment = await Pi.createPayment({
+        amount: amount,
+        memo: memo,
+        metadata: { service: huduma, app: "MYPESATZ" }
+      }, {
+        onReadyForServerApproval: function(paymentId){ console.log("Approval:", paymentId); },
+        onReadyForServerCompletion: function(paymentId, txid){
+          alert("✅ Malipo yamekamilika! " + huduma + " - Txn: " + txid);
+          myHistory.push(huduma + " - " + amount + " Pi - " + new Date().toLocaleString());
+          document.getElementById('historyList').innerHTML = myHistory.join("<br>");
+        },
+        onCancel: function(paymentId){ alert("Umefuta malipo"); },
+        onError: function(error){ alert("Kosa: " + error); }
+      });
+    } catch(e){ alert("Shida ya malipo: " + e.message); }
+  }
+</script>
+</body>
+</html>
